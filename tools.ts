@@ -108,6 +108,7 @@ async function read_file({ path: filePath }: ReadFileArgs) {
     const fullPath = resolvePath(filePath);
     const content = await fs.readFile(fullPath, "utf-8");
 
+    console.log(content);
     return {
         path: fullPath,
         content,
@@ -132,6 +133,7 @@ async function get_cwd() {
 }
 
 async function finish_task({ message }: FinishTaskArgs) {
+    console.log(message);
     return {
         done: true,
         message,
@@ -146,23 +148,15 @@ export const toolSchema = [
     finishTask,
 ];
 
-export const tools = {
-    search_directory,
-    read_file,
-    write_file,
-    get_cwd,
-    finish_task,
-};
-
 export type ToolDeclaration = {
     name: string;
     description: string;
     parameters?: {
-        type: Type.OBJECT;
+        type: Type;
         properties: Record<
             string,
             {
-                type: Type.OBJECT;
+                type: Type;
                 description?: string;
             }
         >;
@@ -175,7 +169,7 @@ export interface Tool<TArgs = any, TResult = any> {
     func: (args: TArgs) => Promise<TResult>;
 }
 
-export const newTools = [
+export const tools: Tool<any, any>[] = [
     {
         declaration: searchDirectory,
         func: search_directory,
@@ -196,4 +190,4 @@ export const newTools = [
         declaration: finishTask,
         func: finish_task,
     },
-] satisfies Tool<any, any>[];
+];

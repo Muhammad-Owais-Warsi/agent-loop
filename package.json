@@ -1,15 +1,22 @@
 {
-  "name": "agent",
-  "module": "index.ts",
-  "type": "module",
-  "private": true,
-  "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
-  },
-  "dependencies": {
-    "@google/genai": "^2.9.0"
-  }
+    "name": "agent",
+    "module": "index.ts",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "start": "bun run index.ts",
+        "cli": "bun run cli.ts",
+        "tui": "bun run tui.ts"
+    },
+    "devDependencies": {
+        "@types/bun": "latest"
+    },
+    "peerDependencies": {
+        "typescript": "^5"
+    },
+    "dependencies": {
+        "@google/genai": "^2.9.0",
+        "@opentui/core": "^0.4.1",
+        "zod": "^4.4.3"
+    }
 }

@@ -1,101 +1,45 @@
-import { GoogleGenAI, Type } from "@google/genai";
-import { tools, toolSchema } from "./tools";
+import { Agent } from "./agent";
+import { tools } from "./tools";
 
-const ai = new GoogleGenAI({
-    apiKey: process.env.API,
-});
+type CliContent = {
+    role: "user" | "model";
+    parts: Array<{ text: string }>;
+};
 
-async function processFunctionCalls(functionsToCall) {
-    const results = [];
+function getPromptFromCli(): string {
+    const cliPrompt = process.argv.slice(2).join(" ").trim();
+    if (cliPrompt) return cliPrompt;
 
-    for (const call of functionsToCall) {
-        console.log("executing", call.name);
-
-        const func = tools[call.name as keyof typeof tools];
-
-        if (!func) {
-            throw new Error(`Unknown tool: ${call.name}`);
-        }
-
-        // stop condition
-        if (call.name === "finish_task") {
-            return {
-                finished: true,
-                message: call.args.message,
-            };
-        }
-
-        // console.log("args", call.args);
-
-        const result = await func(call.args);
-
-        results.push({
-            name: call.name,
-            result,
-        });
-
-        // console.log(result);
-    }
-
-    return results;
+    return "Say hello and call finish_task";
 }
 
 async function main() {
-    let functionsToCall = [];
-    const contents: any[] = [
+    console.log("[index] starting agent run...");
+
+    const apiKey = process.env.API;
+    if (!apiKey) {
+        throw new Error("Missing API env var. Set API before running.");
+    }
+
+    const prompt = getPromptFromCli();
+    console.log("[index] prompt:", prompt);
+
+    const contents: CliContent[] = [
         {
             role: "user",
-            parts: [
-                {
-                    text: "write a short story in readme file",
-                },
-            ],
+            parts: [{ text: prompt }],
         },
     ];
 
-    while (true) {
-        const response = await ai.models.generateContent({
-            model: "gemini-3.1-flash-lite",
-            contents: contents,
-            config: {
-                tools: [
-                    {
-                        functionDeclarations: [...toolSchema],
-                    },
-                ],
-            },
-        });
+    const agent = new Agent({
+        model: "gemini-3.1-flash-lite",
+        apiKey,
+        tools,
+    });
 
-        if (response.functionCalls && response.functionCalls.length > 0) {
-            functionsToCall = response.functionCalls;
-            console.log(response);
-            const result = await processFunctionCalls(functionsToCall);
-
-            if (result?.finished) {
-                console.log("FINAL:");
-                console.log(result.message);
-
-                break;
-            }
-
-            contents.push({
-                role: "model",
-                parts: response?.candidates[0]?.content?.parts,
-            });
-            contents.push({
-                role: "user",
-                parts: result.map((item) => ({
-                    functionResponse: {
-                        name: item.name,
-                        response: item.result,
-                    },
-                })),
-            });
-        } else {
-            console.log("no function call");
-            console.log(response.text);
-        }
-    }
+    console.log("[index] invoking agent loop");
+    await agent.agentLoop(contents);
+    console.log("[index] agent loop finished");
 }
 
 await main();
